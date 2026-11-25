@@ -13,6 +13,57 @@ function getStoredPromoCode() {
   return localStorage.getItem(PROMO_CODE_KEY);
 }
 
+// --- Ad tracking: carry utm_* tags (and Meta's fbclid) from the landing URL into the Shopify cart ---
+// Last click wins; tags older than 30 days are ignored. Never blocks or breaks the cart.
+const UTM_KEY = 'ultimate_utm';
+const UTM_TAGGED_CART_KEY = 'ultimate_utm_tagged_cart';
+const UTM_PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'];
+const UTM_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+(function captureUtmFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const found = {};
+    UTM_PARAMS.forEach((key) => {
+      const value = params.get(key);
+      if (value) found[key] = value.slice(0, 250);
+    });
+    if (Object.keys(found).length) {
+      found.landing_page = window.location.pathname;
+      found.captured_at = new Date().toISOString();
+      localStorage.setItem(UTM_KEY, JSON.stringify(found));
+    }
+  } catch (err) {
+    /* tracking is best-effort */
+  }
+})();
+
+function getStoredUtm() {
+  try {
+    const data = JSON.parse(localStorage.getItem(UTM_KEY));
+    if (!data || !data.captured_at) return null;
+    if (Date.now() - Date.parse(data.captured_at) > UTM_MAX_AGE_MS) return null;
+    return data;
+  } catch (err) {
+    return null;
+  }
+}
+
+async function tagCartWithUtm(cart) {
+  const utm = getStoredUtm();
+  if (!cart || !utm) return cart;
+  const tagKey = `${cart.id}|${utm.captured_at}`;
+  if (localStorage.getItem(UTM_TAGGED_CART_KEY) === tagKey) return cart;
+  try {
+    const attributes = Object.entries(utm).map(([key, value]) => ({ key, value: String(value) }));
+    const updated = await cartAttributesUpdate(cart.id, attributes);
+    localStorage.setItem(UTM_TAGGED_CART_KEY, tagKey);
+    return updated || cart;
+  } catch (err) {
+    return cart;
+  }
+}
+
 function formatCartMoney(amount, currencyCode) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(amount);
 }
@@ -159,6 +210,7 @@ async function addToCart(variantId, quantity, sellingPlanId) {
     cart = await cartCreate(variantId, quantity, sellingPlanId, promoCode ? [promoCode] : null);
     setCartId(cart.id);
   }
+  cart = await tagCartWithUtm(cart);
   renderCart(cart);
   openCartDrawer();
 }
@@ -199,6 +251,7 @@ cartCheckoutBtn.addEventListener('click', () => {
         /* keep the un-discounted cart rather than failing init */
       }
     }
+    cart = await tagCartWithUtm(cart);
     renderCart(cart);
   } catch (err) {
     renderCart(null);

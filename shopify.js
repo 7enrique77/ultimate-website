@@ -212,6 +212,25 @@ async function cartDiscountCodesUpdate(cartId, discountCodes) {
   return result.cart;
 }
 
+// Cart attributes are copied onto the order by Shopify (Order.customAttributes),
+// which is how ad tracking tags (utm_*) survive the headless storefront.
+async function cartAttributesUpdate(cartId, attributes) {
+  const query = `
+    mutation cartAttributesUpdate($cartId: ID!, $attributes: [AttributeInput!]!) {
+      cartAttributesUpdate(cartId: $cartId, attributes: $attributes) {
+        cart { ${CART_FIELDS} }
+        userErrors { field message }
+      }
+    }
+  `;
+  const data = await shopifyFetch(query, { cartId, attributes });
+  const result = data.cartAttributesUpdate;
+  if (result.userErrors.length) {
+    throw new Error(result.userErrors.map((e) => e.message).join(', '));
+  }
+  return result.cart;
+}
+
 async function cartLinesRemove(cartId, lineId) {
   const query = `
     mutation cartLinesRemove($cartId: ID!, $lineIds: [ID!]!) {
