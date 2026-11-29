@@ -1,6 +1,13 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/discount/:code",
+      "destination": "/?discount=:code",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/reviews",

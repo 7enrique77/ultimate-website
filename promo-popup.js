@@ -18,8 +18,10 @@ if (offerParam || utmSource) {
 const isAdVisit = Boolean(offerParam);
 const alreadyClaimed = Boolean(localStorage.getItem(PROMO_CLAIMED_KEY));
 const dismissedThisSession = Boolean(sessionStorage.getItem(PROMO_DISMISSED_KEY));
+// Visitors who came through a creator's link keep the creator's code, so skip the WELCOME40 popup.
+const cameFromCreator = Boolean(localStorage.getItem('ultimate_creator_code'));
 
-if (!alreadyClaimed && !dismissedThisSession) {
+if (!alreadyClaimed && !dismissedThisSession && !cameFromCreator) {
   const popup = document.createElement('div');
   popup.className = 'promo-popup';
   popup.innerHTML = `

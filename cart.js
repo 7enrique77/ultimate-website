@@ -13,6 +13,48 @@ function getStoredPromoCode() {
   return localStorage.getItem(PROMO_CODE_KEY);
 }
 
+// --- Creator links: drinkultimate.com/?discount=CODE (or /discount/CODE, see vercel.json) ---
+// Saves the creator's code so it's applied to the cart automatically, and hides the WELCOME40 popup
+// for that visitor so the creator keeps the sale.
+const CREATOR_CODE_KEY = 'ultimate_creator_code';
+
+(function captureDiscountFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get('discount');
+    if (!raw) return;
+    const code = raw.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 50);
+    if (!code) return;
+    localStorage.setItem(PROMO_CODE_KEY, code);
+    localStorage.setItem(CREATOR_CODE_KEY, code);
+    params.delete('discount');
+    const qs = params.toString();
+    history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
+  } catch (err) {
+    /* a bad link should never break the page */
+  }
+})();
+
+function hasCode(cart, code) {
+  return (cart.discountCodes || []).some((d) => d.applicable && d.code.toUpperCase() === code.toUpperCase());
+}
+
+// Makes sure the saved code is the one on the cart. If the new code doesn't apply,
+// puts back whatever code was working before so the shopper never loses a discount.
+async function ensurePromoCode(cart) {
+  const promoCode = getStoredPromoCode();
+  if (!cart || !promoCode || hasCode(cart, promoCode)) return cart;
+  const previous = (cart.discountCodes || []).filter((d) => d.applicable).map((d) => d.code);
+  try {
+    const updated = await cartDiscountCodesUpdate(cart.id, [promoCode]);
+    if (updated && hasCode(updated, promoCode)) return updated;
+    if (previous.length) return (await cartDiscountCodesUpdate(cart.id, previous)) || cart;
+    return updated || cart;
+  } catch (err) {
+    return cart;
+  }
+}
+
 // --- Ad tracking: carry utm_* tags (and Meta's fbclid) from the landing URL into the Shopify cart ---
 // Last click wins; tags older than 30 days are ignored. Never blocks or breaks the cart.
 const UTM_KEY = 'ultimate_utm';
@@ -199,9 +241,7 @@ async function addToCart(variantId, quantity, sellingPlanId) {
   if (cartId) {
     try {
       cart = await cartLinesAdd(cartId, variantId, quantity, sellingPlanId);
-      if (promoCode && !(cart.discountCodes || []).some((d) => d.applicable)) {
-        cart = await cartDiscountCodesUpdate(cartId, [promoCode]);
-      }
+      cart = await ensurePromoCode(cart);
     } catch (err) {
       cart = null;
     }
@@ -243,14 +283,7 @@ cartCheckoutBtn.addEventListener('click', () => {
   }
   try {
     let cart = await cartGet(cartId);
-    const promoCode = getStoredPromoCode();
-    if (cart && promoCode && !(cart.discountCodes || []).some((d) => d.applicable)) {
-      try {
-        cart = await cartDiscountCodesUpdate(cartId, [promoCode]);
-      } catch (err) {
-        /* keep the un-discounted cart rather than failing init */
-      }
-    }
+    cart = await ensurePromoCode(cart);
     cart = await tagCartWithUtm(cart);
     renderCart(cart);
   } catch (err) {
