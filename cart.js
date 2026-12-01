@@ -167,7 +167,10 @@ function renderCart(cart) {
     cartPromoEl.textContent = `Code ${appliedCode.code} applied`;
     cartPromoEl.hidden = false;
   } else if (pendingCode && totalQuantity > 0) {
-    cartPromoEl.textContent = `Code ${pendingCode.code} applies to subscription orders`;
+    const isWelcomeCode = typeof PROMO_CODE !== 'undefined' && pendingCode.code.toUpperCase() === PROMO_CODE;
+    cartPromoEl.textContent = isWelcomeCode
+      ? `Code ${pendingCode.code} applies to subscription orders`
+      : `Code ${pendingCode.code} doesn't apply to this cart`;
     cartPromoEl.hidden = false;
   } else {
     cartPromoEl.hidden = true;
