@@ -160,9 +160,14 @@ function renderCart(cart) {
     el.hidden = totalQuantity === 0;
   });
 
-  const appliedCode = cart && cart.discountCodes ? cart.discountCodes.find((d) => d.applicable) : null;
+  const codes = cart && cart.discountCodes ? cart.discountCodes : [];
+  const appliedCode = codes.find((d) => d.applicable);
+  const pendingCode = codes.find((d) => !d.applicable);
   if (appliedCode) {
     cartPromoEl.textContent = `Code ${appliedCode.code} applied`;
+    cartPromoEl.hidden = false;
+  } else if (pendingCode && totalQuantity > 0) {
+    cartPromoEl.textContent = `Code ${pendingCode.code} applies to subscription orders`;
     cartPromoEl.hidden = false;
   } else {
     cartPromoEl.hidden = true;

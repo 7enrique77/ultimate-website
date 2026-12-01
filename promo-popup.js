@@ -32,18 +32,18 @@ if (!alreadyClaimed && !dismissedThisSession && !cameFromCreator) {
       <div class="promo-popup-content">
         <div class="promo-popup-offer" id="promo-popup-offer">
           <p class="promo-popup-eyebrow">${isAdVisit ? 'YOUR OFFER IS WAITING' : 'NEW HERE?'}</p>
-          <h2 class="promo-popup-title">${PROMO_PERCENT}% OFF<br>YOUR FIRST ORDER</h2>
-          <p class="promo-popup-sub">Enter your email and we'll unlock it instantly &mdash; no code to remember.</p>
+          <h2 class="promo-popup-title">${PROMO_PERCENT}% OFF<br>YOUR FIRST SUBSCRIPTION</h2>
+          <p class="promo-popup-sub">Subscribe and we'll take ${PROMO_PERCENT}% off your first delivery. Enter your email to unlock it &mdash; no code to remember.</p>
           <form class="promo-popup-form" id="promo-popup-form">
             <input class="promo-popup-input" type="email" id="promo-popup-email" placeholder="Enter your email" required>
             <button type="submit" class="merch-button story-cta-button promo-popup-submit">UNLOCK ${PROMO_PERCENT}% OFF</button>
           </form>
-          <p class="promo-popup-fineprint">One-time use for new customers. Can't be combined with other offers.</p>
+          <p class="promo-popup-fineprint">Applies to the first payment of a new subscription. One use per customer. Can't be combined with other discount codes.</p>
         </div>
         <div class="promo-popup-success" id="promo-popup-success" hidden>
           <p class="promo-popup-eyebrow">YOU'RE IN</p>
-          <h2 class="promo-popup-title">${PROMO_PERCENT}% OFF<br>APPLIED</h2>
-          <p class="promo-popup-sub">It'll come off your cart automatically at checkout. Code <strong>${PROMO_CODE}</strong> is also saved to this browser.</p>
+          <h2 class="promo-popup-title">${PROMO_PERCENT}% OFF<br>UNLOCKED</h2>
+          <p class="promo-popup-sub">Choose a subscription when you add to cart and it'll come off your first delivery automatically. Code <strong>${PROMO_CODE}</strong> is also saved to this browser.</p>
           <a class="merch-button story-cta-button promo-popup-submit" href="/buy">SHOP NOW</a>
         </div>
       </div>
