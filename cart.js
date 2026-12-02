@@ -1,5 +1,6 @@
 const CART_ID_KEY = 'ultimate_cart_id';
 const PROMO_CODE_KEY = 'ultimate_promo_code';
+const PROMO_EMAIL_KEY = 'ultimate_promo_email';
 
 function getCartId() {
   return localStorage.getItem(CART_ID_KEY);
@@ -11,6 +12,24 @@ function setCartId(id) {
 
 function getStoredPromoCode() {
   return localStorage.getItem(PROMO_CODE_KEY);
+}
+
+function getStoredPromoEmail() {
+  return localStorage.getItem(PROMO_EMAIL_KEY);
+}
+
+// WELCOME40 only works for email subscribers, so the cart needs the email the visitor
+// gave in the popup. Shopify then checks it and prefills it at checkout.
+async function ensureCartEmail(cart) {
+  const email = getStoredPromoEmail();
+  if (!cart || !email) return cart;
+  const current = cart.buyerIdentity && cart.buyerIdentity.email;
+  if (current && current.toLowerCase() === email.toLowerCase()) return cart;
+  try {
+    return (await cartBuyerIdentityUpdate(cart.id, email)) || cart;
+  } catch (err) {
+    return cart;
+  }
 }
 
 // --- Creator links: drinkultimate.com/?discount=CODE (or /discount/CODE, see vercel.json) ---
@@ -168,9 +187,14 @@ function renderCart(cart) {
     cartPromoEl.hidden = false;
   } else if (pendingCode && totalQuantity > 0) {
     const isWelcomeCode = typeof PROMO_CODE !== 'undefined' && pendingCode.code.toUpperCase() === PROMO_CODE;
-    cartPromoEl.textContent = isWelcomeCode
-      ? `Code ${pendingCode.code} applies to subscription orders`
-      : `Code ${pendingCode.code} doesn't apply to this cart`;
+    const hasSubscription = cart.lines.edges.some(({ node }) => node.sellingPlanAllocation);
+    if (isWelcomeCode && !hasSubscription) {
+      cartPromoEl.textContent = `Code ${pendingCode.code} applies to subscription orders`;
+    } else if (isWelcomeCode) {
+      cartPromoEl.textContent = `Code ${pendingCode.code} is for email subscribers. Use the email you signed up with at checkout.`;
+    } else {
+      cartPromoEl.textContent = `Code ${pendingCode.code} doesn't apply to this cart`;
+    }
     cartPromoEl.hidden = false;
   } else {
     cartPromoEl.hidden = true;
@@ -249,13 +273,14 @@ async function addToCart(variantId, quantity, sellingPlanId) {
   if (cartId) {
     try {
       cart = await cartLinesAdd(cartId, variantId, quantity, sellingPlanId);
+      cart = await ensureCartEmail(cart);
       cart = await ensurePromoCode(cart);
     } catch (err) {
       cart = null;
     }
   }
   if (!cart) {
-    cart = await cartCreate(variantId, quantity, sellingPlanId, promoCode ? [promoCode] : null);
+    cart = await cartCreate(variantId, quantity, sellingPlanId, promoCode ? [promoCode] : null, getStoredPromoEmail());
     setCartId(cart.id);
   }
   cart = await tagCartWithUtm(cart);
@@ -267,7 +292,9 @@ async function applyPromoCodeToCart(code) {
   const cartId = getCartId();
   if (!cartId) return;
   try {
-    const cart = await cartDiscountCodesUpdate(cartId, [code]);
+    let cart = await cartGet(cartId);
+    cart = await ensureCartEmail(cart);
+    cart = await cartDiscountCodesUpdate(cartId, [code]);
     renderCart(cart);
   } catch (err) {
     /* cart will pick up the code on the next line added */
@@ -291,6 +318,7 @@ cartCheckoutBtn.addEventListener('click', () => {
   }
   try {
     let cart = await cartGet(cartId);
+    cart = await ensureCartEmail(cart);
     cart = await ensurePromoCode(cart);
     cart = await tagCartWithUtm(cart);
     renderCart(cart);

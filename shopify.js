@@ -90,6 +90,7 @@ const CART_FIELDS = `
   checkoutUrl
   totalQuantity
   discountCodes { code applicable }
+  buyerIdentity { email }
   cost {
     subtotalAmount { amount currencyCode }
     totalAmount { amount currencyCode }
@@ -127,7 +128,7 @@ function buildLine(variantId, quantity, sellingPlanId) {
   return line;
 }
 
-async function cartCreate(variantId, quantity, sellingPlanId, discountCodes) {
+async function cartCreate(variantId, quantity, sellingPlanId, discountCodes, email) {
   const query = `
     mutation cartCreate($input: CartInput!) {
       cartCreate(input: $input) {
@@ -139,6 +140,9 @@ async function cartCreate(variantId, quantity, sellingPlanId, discountCodes) {
   const input = { lines: [buildLine(variantId, quantity, sellingPlanId)] };
   if (discountCodes && discountCodes.length) {
     input.discountCodes = discountCodes;
+  }
+  if (email) {
+    input.buyerIdentity = { email };
   }
   const data = await shopifyFetch(query, { input });
   const result = data.cartCreate;
@@ -225,6 +229,25 @@ async function cartAttributesUpdate(cartId, attributes) {
   `;
   const data = await shopifyFetch(query, { cartId, attributes });
   const result = data.cartAttributesUpdate;
+  if (result.userErrors.length) {
+    throw new Error(result.userErrors.map((e) => e.message).join(', '));
+  }
+  return result.cart;
+}
+
+// Attaching the email lets Shopify check customer-limited codes (WELCOME40 is for
+// email subscribers only) and prefills the email at checkout.
+async function cartBuyerIdentityUpdate(cartId, email) {
+  const query = `
+    mutation cartBuyerIdentityUpdate($cartId: ID!, $buyerIdentity: CartBuyerIdentityInput!) {
+      cartBuyerIdentityUpdate(cartId: $cartId, buyerIdentity: $buyerIdentity) {
+        cart { ${CART_FIELDS} }
+        userErrors { field message }
+      }
+    }
+  `;
+  const data = await shopifyFetch(query, { cartId, buyerIdentity: { email } });
+  const result = data.cartBuyerIdentityUpdate;
   if (result.userErrors.length) {
     throw new Error(result.userErrors.map((e) => e.message).join(', '));
   }

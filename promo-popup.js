@@ -38,7 +38,7 @@ if (!alreadyClaimed && !dismissedThisSession && !cameFromCreator) {
             <input class="promo-popup-input" type="email" id="promo-popup-email" placeholder="Enter your email" required>
             <button type="submit" class="merch-button story-cta-button promo-popup-submit">UNLOCK ${PROMO_PERCENT}% OFF</button>
           </form>
-          <p class="promo-popup-fineprint">Applies to the first payment of a new subscription. One use per customer. Can't be combined with other discount codes.</p>
+          <p class="promo-popup-fineprint">Applies to the first payment of a new subscription. Use the same email at checkout. One use per customer. Can't be combined with other discount codes.</p>
         </div>
         <div class="promo-popup-success" id="promo-popup-success" hidden>
           <p class="promo-popup-eyebrow">YOU'RE IN</p>
@@ -82,6 +82,7 @@ if (!alreadyClaimed && !dismissedThisSession && !cameFromCreator) {
 
     localStorage.setItem(PROMO_CLAIMED_KEY, 'true');
     localStorage.setItem('ultimate_promo_code', PROMO_CODE);
+    localStorage.setItem('ultimate_promo_email', email.trim());
 
     if (typeof trackMetaEvent === 'function') {
       trackMetaEvent('Lead', { content_name: 'promo_welcome40' });
