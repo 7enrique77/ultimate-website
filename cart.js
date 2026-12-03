@@ -141,9 +141,10 @@ cartDrawer.innerHTML = `
     <div class="cart-drawer-lines" id="cart-lines"></div>
     <div class="cart-drawer-footer">
       <p class="cart-drawer-promo" id="cart-promo" hidden></p>
+      <div class="cart-drawer-discounts" id="cart-discounts"></div>
       <div class="cart-drawer-subtotal">
         <span>Subtotal</span>
-        <span id="cart-subtotal">$0.00</span>
+        <span><s class="cart-price-original" id="cart-subtotal-original" hidden></s> <span id="cart-subtotal">$0.00</span></span>
       </div>
       <button type="button" class="cart-drawer-checkout" id="cart-checkout">CHECKOUT</button>
     </div>
@@ -155,6 +156,8 @@ const cartOverlay = document.getElementById('cart-overlay');
 const cartLinesEl = document.getElementById('cart-lines');
 const cartPromoEl = document.getElementById('cart-promo');
 const cartSubtotalEl = document.getElementById('cart-subtotal');
+const cartSubtotalOriginalEl = document.getElementById('cart-subtotal-original');
+const cartDiscountsEl = document.getElementById('cart-discounts');
 const cartCheckoutBtn = document.getElementById('cart-checkout');
 const cartCloseBtn = document.getElementById('cart-close');
 const cartCountEls = document.querySelectorAll('.navbar-cart-count');
@@ -170,6 +173,53 @@ function closeCartDrawer() {
   cartDrawer.classList.remove('cart-drawer-open');
 }
 
+// Regular price for the line: the one-time price (Shopify's compare-at for subscription
+// lines), or the variant price, times quantity.
+function lineOriginalAmount(line) {
+  const unit = Math.max(
+    Number(line.merchandise.price.amount),
+    line.cost && line.cost.compareAtAmountPerQuantity ? Number(line.cost.compareAtAmountPerQuantity.amount) : 0
+  );
+  return unit * line.quantity;
+}
+
+// What the line costs after subscription savings and any code applied to this line.
+function lineFinalAmount(line) {
+  if (!line.cost) return Number(line.merchandise.price.amount) * line.quantity;
+  const lineDiscounts = (line.discountAllocations || []).reduce((sum, d) => sum + Number(d.discountedAmount.amount), 0);
+  return Number(line.cost.subtotalAmount.amount) - lineDiscounts;
+}
+
+function linePriceHtml(line) {
+  const currency = line.merchandise.price.currencyCode;
+  const original = lineOriginalAmount(line);
+  const final = lineFinalAmount(line);
+  if (original - final > 0.005) {
+    return `<s class="cart-price-original">${formatCartMoney(original, currency)}</s> ${formatCartMoney(final, currency)}`;
+  }
+  return formatCartMoney(final, currency);
+}
+
+// One row per applied code with how much it takes off, whether Shopify puts the
+// discount on the whole cart (WELCOME40) or on single lines.
+function renderDiscountRows(cart, currency) {
+  const savedByCode = {};
+  const add = (d) => {
+    if (!d.code) return;
+    savedByCode[d.code] = (savedByCode[d.code] || 0) + Number(d.discountedAmount.amount);
+  };
+  (cart.discountAllocations || []).forEach(add);
+  cart.lines.edges.forEach(({ node }) => (node.discountAllocations || []).forEach(add));
+  cartDiscountsEl.innerHTML = '';
+  Object.entries(savedByCode).forEach(([code, amount]) => {
+    if (amount <= 0) return;
+    const row = document.createElement('div');
+    row.className = 'cart-drawer-discount';
+    row.innerHTML = `<span>Code ${code}</span><span>&minus;${formatCartMoney(amount, currency)}</span>`;
+    cartDiscountsEl.appendChild(row);
+  });
+}
+
 function renderCart(cart) {
   currentCart = cart;
 
@@ -183,8 +233,7 @@ function renderCart(cart) {
   const appliedCode = codes.find((d) => d.applicable);
   const pendingCode = codes.find((d) => !d.applicable);
   if (appliedCode) {
-    cartPromoEl.textContent = `Code ${appliedCode.code} applied`;
-    cartPromoEl.hidden = false;
+    cartPromoEl.hidden = true; // shown as its own row with the amount saved, see renderDiscountRows
   } else if (pendingCode && totalQuantity > 0) {
     const isWelcomeCode = typeof PROMO_CODE !== 'undefined' && pendingCode.code.toUpperCase() === PROMO_CODE;
     const hasSubscription = cart.lines.edges.some(({ node }) => node.sellingPlanAllocation);
@@ -202,16 +251,21 @@ function renderCart(cart) {
 
   if (!cart || cart.lines.edges.length === 0) {
     cartLinesEl.innerHTML = '<p class="cart-drawer-empty">Your cart is empty.</p>';
+    cartDiscountsEl.innerHTML = '';
+    cartSubtotalOriginalEl.hidden = true;
     cartSubtotalEl.textContent = formatCartMoney(0, 'USD');
     cartCheckoutBtn.disabled = true;
     return;
   }
 
   cartCheckoutBtn.disabled = false;
-  cartSubtotalEl.textContent = formatCartMoney(
-    cart.cost.totalAmount.amount,
-    cart.cost.totalAmount.currencyCode
-  );
+  const currency = cart.cost.totalAmount.currencyCode;
+  const total = Number(cart.cost.totalAmount.amount);
+  const originalTotal = cart.lines.edges.reduce((sum, { node }) => sum + lineOriginalAmount(node), 0);
+  cartSubtotalEl.textContent = formatCartMoney(total, currency);
+  cartSubtotalOriginalEl.textContent = formatCartMoney(originalTotal, currency);
+  cartSubtotalOriginalEl.hidden = !(originalTotal - total > 0.005);
+  renderDiscountRows(cart, currency);
 
   cartLinesEl.innerHTML = '';
   cart.lines.edges.forEach(({ node: line }) => {
@@ -232,7 +286,7 @@ function renderCart(cart) {
         </div>
       </div>
       <div class="cart-line-side">
-        <p class="cart-line-price">${formatCartMoney(merch.price.amount, merch.price.currencyCode)}</p>
+        <p class="cart-line-price">${linePriceHtml(line)}</p>
         <button type="button" class="cart-line-remove" data-action="remove">Remove</button>
       </div>
     `;

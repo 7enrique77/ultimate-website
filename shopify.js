@@ -91,6 +91,10 @@ const CART_FIELDS = `
   totalQuantity
   discountCodes { code applicable }
   buyerIdentity { email }
+  discountAllocations {
+    discountedAmount { amount currencyCode }
+    ... on CartCodeDiscountAllocation { code }
+  }
   cost {
     subtotalAmount { amount currencyCode }
     totalAmount { amount currencyCode }
@@ -100,6 +104,15 @@ const CART_FIELDS = `
       node {
         id
         quantity
+        cost {
+          subtotalAmount { amount currencyCode }
+          amountPerQuantity { amount currencyCode }
+          compareAtAmountPerQuantity { amount currencyCode }
+        }
+        discountAllocations {
+          discountedAmount { amount currencyCode }
+          ... on CartCodeDiscountAllocation { code }
+        }
         sellingPlanAllocation {
           sellingPlan { name }
         }

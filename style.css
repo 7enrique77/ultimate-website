@@ -376,6 +376,27 @@ body {
   margin: 0 0 0.75rem;
 }
 
+.cart-drawer-discount {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'Poffen-Regular', sans-serif;
+  text-transform: uppercase;
+  color: #094BCC;
+  font-size: 0.85rem;
+  letter-spacing: 0.03em;
+  margin-bottom: 0.5rem;
+}
+
+.cart-price-original {
+  color: #8a8a8a;
+  font-weight: normal;
+  margin-right: 0.25em;
+}
+
+.cart-price-original[hidden] {
+  display: none;
+}
+
 .cart-drawer-subtotal {
   display: flex;
   justify-content: space-between;
