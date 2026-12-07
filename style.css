@@ -2755,99 +2755,55 @@ body {
   margin: 0;
 }
 
-/* Product page reviews: vertical list */
+/* Product page reviews: the original review cards, stacked in a vertical list */
 .reviews-summary {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem 0.75rem;
-  width: 100%;
-  max-width: 800px;
-  margin-top: 1.5rem;
-  padding-bottom: 1.25rem;
-  border-bottom: 1px solid #dddddd;
-  font-family: sans-serif;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  font-family: 'Poffen-Regular', sans-serif;
+  text-transform: uppercase;
   color: #000000;
+  letter-spacing: 0.03em;
 }
 
-.reviews-summary-score {
-  font-weight: 700;
-  font-size: 1rem;
+.reviews-summary-stars {
+  color: #FFC94D;
+  letter-spacing: 0.1em;
 }
 
 .reviews-summary-count {
   color: #666666;
-  font-size: 0.9rem;
 }
 
 .reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
   width: 100%;
   max-width: 800px;
+  margin-top: 2.5rem;
 }
 
-.review-item {
-  padding: 1.5rem 0;
-  border-bottom: 1px solid #eeeeee;
-}
-
-.review-item[hidden] {
-  display: none;
-}
-
-.review-item-author {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 0.5rem;
-}
-
-.review-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  background: #094BCC;
-  color: #ffffff;
-  font-family: 'Poffen-Regular', sans-serif;
-  font-size: 0.9rem;
+.review-card-stacked,
+.review-card.review-card-stacked {
   flex: 0 0 auto;
+  background: #f7f7f7;
+  border: 1px solid #dddddd;
 }
 
-.review-item-name {
-  font-family: sans-serif;
-  font-size: 0.9rem;
+.review-card-stacked .review-title,
+.review-card-stacked .review-author {
   color: #000000;
 }
 
-.review-item-heading {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.6rem;
-  margin-bottom: 0.5rem;
-}
-
-.review-item-stars {
-  color: #FFC94D;
-  letter-spacing: 0.08em;
-  font-size: 1rem;
-}
-
-.review-item-title {
-  font-family: 'Poffen-Regular', sans-serif;
-  text-transform: uppercase;
-  font-size: 1rem;
-  color: #000000;
-}
-
-.review-item-body {
-  font-family: sans-serif;
-  font-size: 0.95rem;
-  line-height: 1.6;
+.review-card-stacked .review-body {
   color: #333333;
-  margin: 0;
+}
+
+.review-card-stacked[hidden] {
+  display: none;
 }
 
 .reviews-empty {

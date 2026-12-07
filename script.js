@@ -95,7 +95,7 @@ const reviewsMoreBtn = document.getElementById('reviews-more');
 
 if (reviewsList && reviewsMoreBtn) {
   const REVIEWS_SHOWN = 5;
-  const reviewItems = reviewsList.querySelectorAll('.review-item');
+  const reviewItems = reviewsList.querySelectorAll('.review-card');
   if (reviewItems.length > REVIEWS_SHOWN) {
     reviewItems.forEach((item, i) => { if (i >= REVIEWS_SHOWN) item.hidden = true; });
     reviewsMoreBtn.hidden = false;
