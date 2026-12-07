@@ -236,9 +236,12 @@ function renderCart(cart) {
     cartPromoEl.hidden = true; // shown as its own row with the amount saved, see renderDiscountRows
   } else if (pendingCode && totalQuantity > 0) {
     const isWelcomeCode = typeof PROMO_CODE !== 'undefined' && pendingCode.code.toUpperCase() === PROMO_CODE;
-    const hasSubscription = cart.lines.edges.some(({ node }) => node.sellingPlanAllocation);
-    if (isWelcomeCode && !hasSubscription) {
-      cartPromoEl.textContent = `Code ${pendingCode.code} applies to subscription orders`;
+    // WELCOME40 is limited in Shopify to 12-can subscriptions.
+    const hasEligibleLine = cart.lines.edges.some(
+      ({ node }) => node.sellingPlanAllocation && /^12\b/.test(node.merchandise.title)
+    );
+    if (isWelcomeCode && !hasEligibleLine) {
+      cartPromoEl.textContent = `Code ${pendingCode.code} applies to 12-can subscriptions`;
     } else if (isWelcomeCode) {
       cartPromoEl.textContent = `Code ${pendingCode.code} is for email subscribers. Use the email you signed up with at checkout.`;
     } else {
