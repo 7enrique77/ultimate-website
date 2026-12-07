@@ -19,8 +19,8 @@ const accordionDescriptionEl = document.getElementById('accordion-description');
 
 let state = {
   variantId: packButtons[0].dataset.variant,
-  purchaseType: 'one-time',
-  sellingPlanId: null,
+  purchaseType: 'subscribe',
+  sellingPlanId: SELLING_PLANS[0].id,
   quantity: 1,
 };
 
@@ -238,5 +238,8 @@ addToCartBtn.addEventListener('click', async () => {
 });
 
 setActive(packButtons, (b) => b === packButtons[0]);
-setActive(typeButtons, (b) => b === typeButtons[0]);
+// Pages open on Subscribe & Save, delivered every month.
+setActive(typeButtons, (b) => b.dataset.type === state.purchaseType);
+setActive(frequencyOptions.querySelectorAll('.product-option-btn'), (b) => b.dataset.plan === state.sellingPlanId);
+frequencyField.hidden = false;
 refreshPrice();
