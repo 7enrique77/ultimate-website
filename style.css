@@ -2620,6 +2620,28 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+.product-options-packs {
+  padding-top: 0.6rem;
+}
+
+.product-options-packs .product-option-btn {
+  position: relative;
+}
+
+.product-option-badge {
+  position: absolute;
+  top: -0.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #094BCC;
+  color: #ffffff;
+  font-size: 0.6rem;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  padding: 0.2rem 0.4rem;
+  white-space: nowrap;
+}
+
 .product-option-btn:hover {
   background: rgba(9, 75, 204, 0.1);
 }
