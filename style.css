@@ -2829,6 +2829,37 @@ body {
   color: #ffffff;
 }
 
+.review-write {
+  width: 100%;
+  max-width: 800px;
+  margin-top: 2.5rem;
+  padding: 2rem 1.5rem;
+  background: #f7f7f7;
+  border: 1px solid #dddddd;
+  text-align: center;
+}
+
+.review-write-title {
+  font-family: 'Poffen-Regular', sans-serif;
+  text-transform: uppercase;
+  color: #000000;
+  font-size: 1.2rem;
+  margin: 0 0 0.5rem;
+}
+
+.review-write-sub {
+  font-family: sans-serif;
+  color: #333333;
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.review-write-btn {
+  display: inline-block;
+  text-decoration: none;
+  margin-top: 1.25rem;
+}
+
 .reviews-more[hidden] {
   display: none;
 }
