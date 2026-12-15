@@ -2802,6 +2802,21 @@ body {
   color: #333333;
 }
 
+.review-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: -0.25rem 0 1rem;
+}
+
+.review-photos img {
+  display: block;
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  border: 1px solid #dddddd;
+}
+
 .review-card-stacked[hidden] {
   display: none;
 }

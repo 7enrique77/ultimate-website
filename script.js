@@ -89,23 +89,6 @@ if (stripInner) {
   updateStripScale();
 }
 
-// Product page reviews: vertical list, first few shown, the rest behind "Show more".
-const reviewsList = document.getElementById('reviews-list');
-const reviewsMoreBtn = document.getElementById('reviews-more');
-
-if (reviewsList && reviewsMoreBtn) {
-  const REVIEWS_SHOWN = 5;
-  const reviewItems = reviewsList.querySelectorAll('.review-card');
-  if (reviewItems.length > REVIEWS_SHOWN) {
-    reviewItems.forEach((item, i) => { if (i >= REVIEWS_SHOWN) item.hidden = true; });
-    reviewsMoreBtn.hidden = false;
-    reviewsMoreBtn.addEventListener('click', () => {
-      reviewItems.forEach((item) => { item.hidden = false; });
-      reviewsMoreBtn.hidden = true;
-    });
-  }
-}
-
 const flavorGrid = document.querySelector('.flavor-grid');
 
 if (flavorGrid) {
