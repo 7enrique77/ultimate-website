@@ -1,11 +1,17 @@
 // Product page reviews, loaded live from Judge.me.
 // Judge.me writes each product's published reviews into a Shopify metafield
-// (judgeme.review_widget_ssr_html, readable by the storefront). Reviews are grouped
-// across our three drinks in Judge.me, and it only refreshes a product's copy when
-// that product gets a review, so we merge all three copies. If anything fails, the
-// reviews already written into the page stay as they are.
+// (judgeme.review_widget_ssr_html, readable by the storefront). Our three drinks are
+// grouped in Judge.me, so every product's copy holds all reviews, and Judge.me only
+// refreshes a product's copy when that product gets a review. We merge all three
+// copies, then keep only the reviews written for this page's drink. If anything
+// fails, the reviews already written into the page stay as they are.
 
-const JUDGEME_PRODUCT_IDS = ['7494981156949', '7494981189717', '7511292674133'];
+const JUDGEME_PRODUCTS = {
+  '7494981156949': 'ULTIMATÉ PURE',
+  '7494981189717': 'ULTIMATÉ ORIGINAL',
+  '7511292674133': 'MIX & MATCH',
+};
+const JUDGEME_PRODUCT_IDS = Object.keys(JUDGEME_PRODUCTS);
 const REVIEWS_SHOWN = 5;
 
 function setupReviewsShowMore() {
@@ -51,6 +57,7 @@ function parseJudgemeReviews(html) {
     });
     return {
       id: el.getAttribute('data-review-id'),
+      product: (el.getAttribute('data-product-title') || '').trim().toUpperCase(),
       rating: Math.max(0, Math.min(5, Number(ratingEl ? ratingEl.getAttribute('data-score') : 5) || 5)),
       date: timeEl ? timeEl.getAttribute('datetime') : '',
       author: text('.jdgm-rev__author') || 'Anonymous',
@@ -127,7 +134,9 @@ function renderReviewsSummary(reviews) {
 
 async function loadLiveReviews() {
   const list = document.getElementById('reviews-list');
-  if (!list || typeof shopifyFetch !== 'function') return;
+  const section = document.querySelector('section.reviews[data-product-id]');
+  const pageProduct = section ? JUDGEME_PRODUCTS[section.dataset.productId] : null;
+  if (!list || !pageProduct || typeof shopifyFetch !== 'function') return;
   try {
     const pages = await Promise.all(JUDGEME_PRODUCT_IDS.map((id) => fetchJudgemeHtml(id).catch(() => '')));
     const byKey = new Map();
@@ -139,6 +148,7 @@ async function loadLiveReviews() {
       });
     });
     const reviews = [...byKey.values()]
+      .filter((r) => r.product === pageProduct.toUpperCase())
       .filter((r) => r.body || r.title)
       .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     if (!reviews.length) return;
