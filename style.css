@@ -2793,6 +2793,32 @@ body {
   border: 1px solid #dddddd;
 }
 
+.review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.review-head .review-stars {
+  margin-bottom: 0;
+}
+
+.review-flavor {
+  background: #094BCC;
+  color: #ffffff;
+  font-family: sans-serif;
+  font-weight: 700;
+  font-size: 0.65rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1;
+  padding: 0.3rem 0.5rem;
+  white-space: nowrap;
+}
+
 .review-card-stacked .review-title,
 .review-card-stacked .review-author {
   color: #000000;

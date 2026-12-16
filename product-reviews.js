@@ -3,7 +3,8 @@
 // (judgeme.review_widget_ssr_html, readable by the storefront). Our three drinks are
 // grouped in Judge.me, so every product's copy holds all reviews, and Judge.me only
 // refreshes a product's copy when that product gets a review. We merge all three
-// copies, then keep only the reviews written for this page's drink. If anything
+// copies, then keep only the reviews written for this page's drink. Mix & Match shows
+// every drink's reviews, each tagged with the flavor it was written for. If anything
 // fails, the reviews already written into the page stay as they are.
 
 const JUDGEME_PRODUCTS = {
@@ -12,6 +13,12 @@ const JUDGEME_PRODUCTS = {
   '7511292674133': 'MIX & MATCH',
 };
 const JUDGEME_PRODUCT_IDS = Object.keys(JUDGEME_PRODUCTS);
+const MIX_PRODUCT_ID = '7511292674133';
+const FLAVOR_LABELS = {
+  'ULTIMATÉ PURE': 'Pure',
+  'ULTIMATÉ ORIGINAL': 'Original',
+  'MIX & MATCH': 'Mix & Match',
+};
 const REVIEWS_SHOWN = 5;
 
 function setupReviewsShowMore() {
@@ -68,15 +75,25 @@ function parseJudgemeReviews(html) {
   });
 }
 
-function buildReviewCard(review) {
+function buildReviewCard(review, showFlavor) {
   const card = document.createElement('article');
   card.className = 'review-card review-card-stacked';
 
+  const head = document.createElement('div');
+  head.className = 'review-head';
   const stars = document.createElement('div');
   stars.className = 'review-stars';
   stars.setAttribute('aria-label', `${review.rating} out of 5 stars`);
   stars.textContent = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
-  card.appendChild(stars);
+  head.appendChild(stars);
+  const flavor = FLAVOR_LABELS[review.product];
+  if (showFlavor && flavor) {
+    const tag = document.createElement('span');
+    tag.className = 'review-flavor';
+    tag.textContent = `Flavor: ${flavor}`;
+    head.appendChild(tag);
+  }
+  card.appendChild(head);
 
   if (review.title) {
     const title = document.createElement('p');
@@ -137,6 +154,7 @@ async function loadLiveReviews() {
   const section = document.querySelector('section.reviews[data-product-id]');
   const pageProduct = section ? JUDGEME_PRODUCTS[section.dataset.productId] : null;
   if (!list || !pageProduct || typeof shopifyFetch !== 'function') return;
+  const isMix = section.dataset.productId === MIX_PRODUCT_ID;
   try {
     const pages = await Promise.all(JUDGEME_PRODUCT_IDS.map((id) => fetchJudgemeHtml(id).catch(() => '')));
     const byKey = new Map();
@@ -148,13 +166,13 @@ async function loadLiveReviews() {
       });
     });
     const reviews = [...byKey.values()]
-      .filter((r) => r.product === pageProduct.toUpperCase())
+      .filter((r) => isMix ? Boolean(FLAVOR_LABELS[r.product]) : r.product === pageProduct.toUpperCase())
       .filter((r) => r.body || r.title)
       .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     if (!reviews.length) return;
 
     list.innerHTML = '';
-    reviews.forEach((review) => list.appendChild(buildReviewCard(review)));
+    reviews.forEach((review) => list.appendChild(buildReviewCard(review, isMix)));
     renderReviewsSummary(reviews);
     if (!document.getElementById('reviews-more')) {
       const btn = document.createElement('button');
